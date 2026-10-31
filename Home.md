@@ -8,7 +8,22 @@
 
 **RecyOps** es un monolito modular multi-tenant: cada empresa cliente vive en su propio esquema de PostgreSQL dentro de un único proyecto Supabase, con autenticación JWT (Supabase Auth, ES256) y autorización por rol (`ADMIN` / `OPERARIO` / `SUPERADMIN`). Esta wiki documenta cómo está construido, por qué se tomaron las decisiones que se tomaron, y qué mirar primero si algo se rompe.
 
-## Empieza aquí
+## Información general
+
+Para entender el proyecto sin leer código:
+
+| Si necesitas... | Ve a |
+|---|---|
+| Saber qué es RecyOps, qué problema resuelve y en qué estado está | **[El proyecto](Proyecto.md)** |
+| Ver qué debe hacer el sistema y qué está implementado | **[Requerimientos](Requerimientos.md)** |
+| Leer las historias de usuario (HU-001 a HU-007) | **[Historias de usuario](Historias-de-Usuario.md)** |
+| Saber qué puede hacer cada rol | **[Roles y permisos](Roles-y-Permisos.md)** |
+| Levantar backend, frontend y monitoreo en tu máquina | **[Puesta en marcha](Puesta-en-Marcha.md)** |
+| Entender un término del dominio (ingreso, entrega, merma…) | **[Glosario](Glosario.md)** |
+
+El frontend tiene su propia wiki: **[jnavarrop26/recyops/wiki](https://github.com/jnavarrop26/recyops/wiki)**.
+
+## Información técnica
 
 | Si necesitas... | Ve a |
 |---|---|
@@ -29,11 +44,11 @@ Dos diagramas Mermaid por módulo: flujo de negocio end-to-end y secuencia HTTP 
 | [Usuario](Modulo-Usuario.md) | `ADMIN` | Alta/edición/bloqueo de trabajadores, sincronizado con Supabase |
 | [Bodega](Modulo-Bodega.md) | `ADMIN` (lectura: cualquiera) | Catálogo de bodegas/almacenes |
 | [Material](Modulo-Material.md) | `ADMIN` (lectura: cualquiera) | Catálogo de materiales reciclables |
-| [Proveedor](Modulo-Proveedor.md) | `ADMIN` | Catálogo de proveedores + calificación |
-| [Ingreso](Modulo-Ingreso.md) | autenticado | Pesaje/registro de material que trae un cliente — **no toca inventario** |
-| [Entrega](Modulo-Entrega.md) | `ADMIN` | Recepción de proveedor con flujo de estados — **único módulo que mueve inventario** |
-| [Convenio](Modulo-Convenio.md) | `ADMIN` | Contratos de compra/venta/intercambio/servicio — **no toca inventario** |
-| [Inventario](Modulo-Inventario.md) | `ADMIN` | Ledger de stock por bodega, ajustes, mermas, bloqueo optimista |
+| [Proveedor](Modulo-Proveedor.md) | `ADMIN` | Catálogo de proveedores |
+| [Ingreso](Modulo-Ingreso.md) | autenticado | Pesaje, pago y recibo del material que trae un cliente — **suma al inventario** |
+| [Entrega](Modulo-Entrega.md) | `ADMIN` | Entregas bajo convenio, con líneas de material y flujo de estados — **suma al recibir, resta al despachar** |
+| [Convenio](Modulo-Convenio.md) | `ADMIN` | Contratos de compra/venta/intercambio/servicio que respaldan las entregas — **no toca inventario** |
+| [Inventario](Modulo-Inventario.md) | `ADMIN` | Ledger de stock por bodega alimentado por ingresos y entregas; ajustes, mermas, bloqueo optimista |
 | [Tarea](Modulo-Tarea.md) | autenticado (fino en service) | Tareas asignadas a trabajadores, con avances |
 | [Dashboard](Modulo-Dashboard.md) | autenticado | Agregados de lectura cruzando 5 módulos |
 | [Log](Modulo-Log.md) | `ADMIN` | Lectura de logs (general/transacciones/errores) |
@@ -65,4 +80,4 @@ Dos diagramas Mermaid por módulo: flujo de negocio end-to-end y secuencia HTTP 
 cd monitoreo && docker compose up -d   # Prometheus (:9090) + Grafana (:3000, admin/recyops)
 ```
 
-Detalle completo de setup y convenciones de código en el `CLAUDE.md` del repo.
+Guía paso a paso en [Puesta en marcha](Puesta-en-Marcha.md); convenciones de código en el `CLAUDE.md` del repo.

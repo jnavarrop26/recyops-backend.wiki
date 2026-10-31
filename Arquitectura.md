@@ -95,35 +95,32 @@ Cada línea de log lleva los campos MDC `usuario` y `empresa` (los fija `FiltroE
 
 ## Quién toca realmente el inventario
 
-De los tres módulos que "mueven material" (`ingreso`, `entrega`, `convenio`), **solo `entrega` escribe en `inventario`**:
+El inventario **no se edita a mano**: lo mueven `ingreso` y `entrega`, y el administrador solo registra ajustes y mermas con motivo. `convenio` no toca el stock.
 
 ```mermaid
 flowchart LR
-    PROVEEDOR(("Proveedor externo")) -->|"entrega material"| ENTREGA_REG["Entrega.registrar()\nestado = RECIBIDA"]
-    ENTREGA_REG -->|"registrarEntrada()"| INV_ENTRADA["Inventario +stock\nTipoOperacion.ENTRADA"]
+    CLIENTE(("Cliente / reciclador\nen báscula")) --> INGRESO_REG["Ingreso.registrar()"]
+    INGRESO_REG -->|"registrarEntrada() por cada material"| INV_ENTRADA["Inventario +stock\nTipoOperacion.ENTRADA"]
+
+    PROVEEDOR(("Proveedor\nbajo convenio")) -->|"entrega material"| ENTREGA_REG["Entrega.registrar()\nestado = RECIBIDA"]
+    ENTREGA_REG -->|"registrarEntrada() por cada línea"| INV_ENTRADA
     ENTREGA_REG --> EP["EN_PROCESO"] --> PR["PROCESADA"] --> DESP["DESPACHADA"]
-    DESP -->|"registrarSalida()"| INV_SALIDA["Inventario -stock\nTipoOperacion.SALIDA"]
+    DESP -->|"registrarSalida() por cada línea"| INV_SALIDA["Inventario -stock\nTipoOperacion.SALIDA"]
     ENTREGA_REG -.->|"eliminar() si no está DESPACHADA"| INV_REV["registrarSalida() reversión"]
 
-    CLIENTE(("Cliente / reciclador\nwalk-in en báscula")) --> INGRESO_REG["Ingreso.registrar()"]
-    INGRESO_REG -.->|"SIN llamada a InventarioService"| ISLA1["inventario"]
+    CONVENIO_REG["Convenio\nCOMPRA / VENTA / INTERCAMBIO / SERVICIO"] -.->|"respalda la entrega,\nsin efecto de stock"| ENTREGA_REG
 
-    CONVENIO_REG["Convenio.crear()\nCOMPRA / VENTA / INTERCAMBIO / SERVICIO"] -.->|"SIN llamada a InventarioService"| ISLA1
-
-    INV_ENTRADA & INV_SALIDA --> LINEA["LineaInventario\nstockActual / Minimo / Maximo\n@Version (bloqueo optimista)"]
+    INV_ENTRADA & INV_SALIDA & INV_REV --> LINEA["LineaInventario\nstockActual / Minimo / Maximo\n@Version (bloqueo optimista)"]
     ADMIN(("Admin")) -->|"POST /ajuste"| AJUSTE["registrarAjuste (AJUSTE)"] --> LINEA
     ADMIN -->|"POST /merma"| MERMA["registrarMerma (MERMA)"] --> LINEA
-
-    style ISLA1 fill:#f4d4d4,stroke:#b33
-    style INGRESO_REG fill:#fde9c8
-    style CONVENIO_REG fill:#fde9c8
 ```
 
-- `Entrega.registrar()` → `InventarioService.registrarEntrada()` al quedar en estado `RECIBIDA` (no al despachar).
-- `Entrega.cambiarEstado(DESPACHADA)` → `InventarioService.registrarSalida()`.
-- `Entrega.eliminar()` → `InventarioService.registrarSalida()` como reversión (si no está `DESPACHADA`).
+- `Ingreso.registrar()` → `InventarioService.registrarEntrada()` en la bodega destino, una entrada por cada material, referencia `Ingreso #<id>`.
+- `Entrega.registrar()` → `registrarEntrada()` por cada línea al quedar en `RECIBIDA` (no espera al despacho).
+- `Entrega.cambiarEstado(DESPACHADA)` → `registrarSalida()` por cada línea.
+- `Entrega.eliminar()` → `registrarSalida()` por cada línea como reversión (si no está `DESPACHADA`).
 
-`ingreso` (material que trae un cliente/reciclador y se pesa) y `convenio` (contratos de compra/venta/intercambio) **nunca invocan `InventarioService`** — son islas de datos administrativos sin efecto de stock. Esto explica por qué el módulo de Inventario se siente desconectado del resto de la operación: a nivel de backend, ya lo está.
+Todo ocurre en la misma transacción que el registro de negocio: si el inventario falla (por ejemplo, un conflicto de versión), el ingreso o la entrega tampoco se guardan.
 
 ## Convenciones de los diagramas por módulo
 

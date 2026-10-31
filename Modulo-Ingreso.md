@@ -1,6 +1,8 @@
 # Módulo `ingreso`
 
-Registro de material que trae un cliente/reciclador y se pesa en báscula. Es un módulo de facturación/pesaje **completamente aislado de `inventario`** — confirmado por grep, cero referencias a `InventarioService`/`InventarioRepository` en todo el paquete.
+Registro de material que trae un cliente/reciclador y se pesa en báscula. Desde el 15 de agosto de 2026 (`e9bfdd4`) **alimenta el inventario**: cada material del ingreso registra una entrada de stock en la bodega destino, en la misma transacción.
+
+Historias relacionadas: [HU-001 y HU-002](Historias-de-Usuario.md).
 
 ## Endpoints
 
@@ -14,35 +16,34 @@ Registro de material que trae un cliente/reciclador y se pesa en báscula. Es un
 | PATCH | `/api/ingresos/{id}/estado` | ADMIN | `?valor=EstadoIngreso` | `RespuestaIngreso` |
 | PATCH | `/api/ingresos/{id}/paso` | ADMIN | `?valor=boolean` | `RespuestaIngreso` |
 
-`CuerpoIngreso`: `cliente, cedula, bodegaDestino (texto libre), encargado, placaVehiculo, pesoNetoTotal, total, materiales[]`.
+`CuerpoIngreso`: `cliente`, `cedula`, `bodegaDestinoId` (UUID, obligatorio), `encargado`, `placaVehiculo`, `pesoNetoTotal`, `total`, `materiales[]` (al menos uno).
+
+`CuerpoDetalleIngreso`: `materialId` (obligatorio), `pesoBruto` (> 0), `tara` (≥ 0), `precioKilo` (opcional), `observaciones`.
 
 ## Flujo de negocio
 
 ```mermaid
 flowchart TD
-    POST["POST /api/ingresos\n(operario o admin, sin restricción de rol)"] --> BUILD["construir IngresoMaterial\ncon totales del cuerpo"]
-    BUILD --> HAS{"trae detalle de\nmateriales?"}
-    HAS -->|"no"| SAVE
-    HAS -->|"sí"| LOOP["por cada detalle:"]
-    LOOP --> MID{"trae materialId?"}
-    MID -->|"sí, no existe"| E1["MaterialNoEncontradoException (404)"]
-    MID -->|"sí, existe / no trae"| CAT{"categoría resuelta\n(del material o texto libre)?"}
-    CAT -->|"ninguna"| E2["ReglaNegocioException (400)\nfalta categoría"]
-    CAT -->|"ok"| PRECIO{"precioKilo explícito\no del catálogo?"}
+    POST["POST /api/ingresos\n(operario o admin)"] --> BOD{"existe bodegaDestinoId?"}
+    BOD -->|"no"| E0["BodegaNoEncontradaException (404)"]
+    BOD -->|"sí"| LOOP["por cada material:"]
+    LOOP --> MID{"existe materialId?"}
+    MID -->|"no"| E1["MaterialNoEncontradoException (404)"]
+    MID -->|"sí"| PRECIO{"precioKilo explícito\no precio base del catálogo?"}
     PRECIO -->|"ninguno"| E3["ReglaNegocioException (400)\nfalta precio"]
-    PRECIO -->|"ok"| CALC["pesoNeto = pesoBruto - tara (mín 0)\nsubtotal = pesoNeto * precioKilo"]
-    CALC --> RECALC["recalcula pesoNetoTotal y total\nsumando TODOS los detalles\n(sobrescribe lo que venía en el cuerpo)"]
+    PRECIO -->|"ok"| CALC["pesoNeto = max(0, bruto - tara)\nsubtotal = pesoNeto * precioKilo"]
+    CALC --> RECALC["recalcula pesoNetoTotal y total\nsumando los materiales\n(sobrescribe lo que venía en el cuerpo)"]
     RECALC --> SAVE["ingresoRepository.save()"]
-    SAVE --> ISLA["FIN — sin ninguna llamada a InventarioService"]
+    SAVE --> INV["★ InventarioService.registrarEntrada(\n  bodegaId, materialId, pesoNeto,\n  'Ingreso #'+id)\nuna entrada por material"]
 
-    PAGO["PATCH /{id}/pago"] --> DUP{"estadoPago ya PAGADO\ncon el MISMO método?"}
+    PAGO["PATCH /{id}/pago"] --> DUP{"ya PAGADO con\nel MISMO método?"}
     DUP -->|"sí"| E4["ReglaNegocioException (400)\n'ya fue pagado con...'"]
-    DUP -->|"no"| SETPAGO["estado=PAGADO, actualiza método"]
+    DUP -->|"no"| SETPAGO["estadoPago = PAGADO,\nactualiza método"]
 
-    ESTADO["PATCH /{id}/estado"] --> FREE1["set directo, SIN validar secuencia\n(POR_CLASIFICAR/EN_BODEGA/DESPACHADO/RECHAZADO,\ncualquier valor es aceptado)"]
+    ESTADO["PATCH /{id}/estado"] --> FREE1["set directo, sin validar secuencia"]
     PASO["PATCH /{id}/paso"] --> FREE2["set directo boolean"]
 
-    style ISLA fill:#f4d4d4
+    style INV fill:#d4f4dd
     style FREE1 fill:#fde9c8
 ```
 
@@ -51,35 +52,33 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant C as Cliente (operario o admin)
-    participant SEC as Filtros (authenticated, cualquier rol)
     participant IC as IngresoController
     participant IS as IngresoServiceImpl
+    participant BR as BodegaRepository
     participant MR as MaterialRepository
     participant IR as IngresoMaterialRepository
+    participant INV as InventarioService
 
-    C->>SEC: POST /api/ingresos {cliente, materiales[...]}
-    SEC->>IC: (autenticado, sin chequeo de rol)
+    C->>IC: POST /api/ingresos {bodegaDestinoId, materiales[...]}
     IC->>IS: registrar(cuerpo)
-    loop por cada detalle de material
+    IS->>BR: findById(bodegaDestinoId)
+    loop por cada material
         IS->>MR: findById(materialId)
-        alt no existe
-            MR-->>IS: vacío
-            IS-->>IC: throw MaterialNoEncontradoException
-            IC-->>C: 404
-        else existe
-            MR-->>IS: Material (categoria, precioBase)
-            IS->>IS: calcula pesoNeto, subtotal
-        end
+        MR-->>IS: Material (nombre, precioBase)
+        IS->>IS: calcula pesoNeto y subtotal
     end
-    IS->>IS: recalcula pesoNetoTotal/total desde detalles
+    IS->>IS: recalcula pesoNetoTotal y total
     IS->>IR: save(ingreso)
-    IR-->>IS: IngresoMaterial persistido
+    loop por cada material guardado
+        IS->>INV: registrarEntrada(bodegaId, materialId, pesoNeto, "Ingreso #id")
+    end
     IS-->>IC: RespuestaIngreso
     IC-->>C: 201
-    Note over IS: Ningún paso de este flujo toca InventarioService.
+    Note over IS,INV: Todo en una transacción: si falla el inventario, el ingreso no se guarda.
 ```
 
 ## Notas
 
-- `EstadoIngreso` (`POR_CLASIFICAR, EN_BODEGA, DESPACHADO, RECHAZADO`) y `EstadoPago` (`POR_PAGAR, PAGADO`) **no tienen máquina de estados** — cualquier transición es aceptada por el PATCH correspondiente, a diferencia de `entrega` y `tarea`.
-- `bodegaDestino` es texto libre en el DTO, no un `bodegaId` con FK validada — otra señal de que este módulo no está integrado con `bodega`/`inventario` a nivel de datos.
+- La categoría de cada detalle se toma del nombre del material del catálogo; ya no se acepta categoría en texto libre.
+- `EstadoIngreso` (`POR_CLASIFICAR`, `EN_BODEGA`, `DESPACHADO`, `RECHAZADO`) y `EstadoPago` (`POR_PAGAR`, `PAGADO`) **no tienen máquina de estados**: el PATCH acepta cualquier valor, a diferencia de `entrega` y `tarea`.
+- Cada operación queda en `transacciones.log` (`INGRESO_REGISTRADO`, `INGRESO_PAGADO`, `INGRESO_ESTADO_CAMBIADO`, `INGRESO_PASO_CAMBIADO`).

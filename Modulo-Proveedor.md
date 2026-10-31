@@ -1,16 +1,15 @@
 # Módulo `proveedor`
 
-Catálogo de proveedores con calificación y consulta de su historial de entregas. Todo el path exige `ROLE_ADMIN`.
+Catálogo de proveedores y consulta de su historial de entregas (a través de sus convenios). La calificación por estrellas se eliminó el 22 de agosto de 2026 (`96fbb4c`). Todo el path exige `ROLE_ADMIN`.
 
 ## Endpoints
 
 | Método | Path | Request | Response |
 |---|---|---|---|
-| GET | `/api/proveedores` | query: estado, nombre, calificacionMin, page, size | `RespuestaPagina<RespuestaProveedor>` |
+| GET | `/api/proveedores` | query: estado, nombre, page (≥ 0), size (1–100, por defecto 20) | `RespuestaPagina<RespuestaProveedor>` |
 | POST | `/api/proveedores` | `CuerpoProveedor{nombre,nit,contacto,telefono,email,direccion}` | `RespuestaProveedor` (201) |
 | PUT | `/api/proveedores/{id}` | `CuerpoProveedor` | `RespuestaProveedor` |
 | PATCH | `/api/proveedores/{id}/estado` | `?valor=EstadoProveedor` | `RespuestaProveedor` |
-| PATCH | `/api/proveedores/{id}/calificacion` | `?valor=double` | `RespuestaProveedor` |
 | GET | `/api/proveedores/{id}/entregas` | — | `List<RespuestaEntregaProveedor>` |
 
 ## Flujo de negocio
@@ -18,21 +17,16 @@ Catálogo de proveedores con calificación y consulta de su historial de entrega
 ```mermaid
 flowchart TD
     POST["POST /api/proveedores"] --> SAVE["crea Proveedor\nestado=ACTIVO (default)"]
-    PUT["PUT /{id}"] --> UPD["actualiza campos\n(NO toca estado ni calificación)"]
+    PUT["PUT /{id}"] --> UPD["actualiza campos\n(NO toca estado)"]
 
     ESTADO["PATCH /{id}/estado"] --> FREE["set directo, SIN validar transición\n(ACTIVO/INACTIVO/BLOQUEADO)"]
 
-    CALIF["PATCH /{id}/calificacion"] --> RANGO{"0 ≤ valor ≤ 5?"}
-    RANGO -->|"no"| E1["CalificacionInvalidaException (400)"]
-    RANGO -->|"sí"| REDONDEO["redondea a 1 decimal\n(HALF_UP)"]
-
     ENTREGAS["GET /{id}/entregas"] --> EXISTS{"proveedor existe?"}
     EXISTS -->|"no"| E2["ProveedorNoEncontradoException (404)"]
-    EXISTS -->|"sí"| CROSS["★ EntregaRepository.findByProveedorIdOrderByFechaRecepcionDesc()\n(cross-module: proveedor lee repo de entrega)"]
+    EXISTS -->|"sí"| CROSS["★ EntregaRepository.findByConvenioProveedorIdOrderByFechaRecepcionDesc()\n(cross-module: entregas de los convenios del proveedor)"]
 
     style FREE fill:#fde9c8
     style CROSS fill:#fde9c8
-    style E1 fill:#f4d4d4
     style E2 fill:#f4d4d4
 ```
 
@@ -53,7 +47,7 @@ sequenceDiagram
         PR-->>PS: vacío
         PS-->>C: 404 ProveedorNoEncontradoException
     else existe
-        PS->>ER: findByProveedorIdOrderByFechaRecepcionDesc(id)
+        PS->>ER: findByConvenioProveedorIdOrderByFechaRecepcionDesc(id)
         ER-->>PS: List&lt;Entrega&gt;
         PS-->>PC: List&lt;RespuestaEntregaProveedor&gt;
         PC-->>C: 200

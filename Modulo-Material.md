@@ -1,5 +1,8 @@
 # Módulo `material`
 
+> [!WARNING]
+> **Página parcialmente desactualizada.** El 22 de agosto de 2026 (`96fbb4c`) se eliminó la **subcategoría** del material (campo, opción de catálogo y endpoint `/api/materiales/subcategorias`). Las demás opciones (categoría, resina, color, empaque) siguen vigentes.
+
 Catálogo de materiales reciclables, con jerarquía categoría → subcategoría → resina/color como opciones auxiliares (`OpcionCatalogo`). Es un módulo "hoja" en cuanto a lógica propia, pero **muy referenciado**: `entrega`, `ingreso` e `inventario` resuelven `materialId` contra él.
 
 ## Endpoints

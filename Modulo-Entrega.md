@@ -1,6 +1,13 @@
 # Módulo `entrega`
 
-Recepción de material desde un **proveedor** registrado, con flujo de estados estrictamente lineal. Es el **único módulo de negocio que escribe en `inventario`** — en tres puntos exactos del código.
+> [!WARNING]
+> **Página parcialmente desactualizada.** El 22 de agosto de 2026 (`96fbb4c`) las entregas se rediseñaron: ya no apuntan a un proveedor ni a un solo material, sino a un **convenio** y a **varias líneas de material**. El cuerpo vigente es:
+>
+> `CuerpoEntrega { convenioId, bodegaId, personaEntregaId, fechaRecepcion?, lineas[] }` con `CuerpoLineaEntrega { tipoMaterialId, pesoKg > 0 }`.
+>
+> El inventario se mueve **una vez por cada línea** (entrada al recibir, salida al despachar o al eliminar). Los estados y sus reglas no cambiaron. Los diagramas de abajo aún muestran el contrato anterior (`proveedorId`, `tipoMaterialId`, `pesoKg`).
+
+Recepción de material desde un **proveedor** registrado, con flujo de estados estrictamente lineal. Junto con `ingreso`, es uno de los dos módulos de negocio que escriben en `inventario` — en tres puntos exactos del código.
 
 ## Endpoints
 

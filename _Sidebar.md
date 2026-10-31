@@ -1,5 +1,13 @@
 **[Home](Home.md)**
 
+**Información general**
+- [El proyecto](Proyecto.md)
+- [Requerimientos](Requerimientos.md)
+- [Historias de usuario](Historias-de-Usuario.md)
+- [Roles y permisos](Roles-y-Permisos.md)
+- [Puesta en marcha](Puesta-en-Marcha.md)
+- [Glosario](Glosario.md)
+
 **[Arquitectura](Arquitectura.md)**
 
 **Módulos**
@@ -29,3 +37,6 @@
 - [Bodies de prueba](Bodies-de-Prueba-Bruno.md)
 - [Integración Python](Integracion-Servicios-Python.md)
 - [Postmortem: materiales](Postmortem-Creacion-Materiales.md)
+
+**Frontend**
+- [Wiki del frontend](https://github.com/jnavarrop26/recyops/wiki)

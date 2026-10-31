@@ -1,5 +1,10 @@
 # Bodies de prueba para formularios migrados a react-hook-form + zod
 
+> [!WARNING]
+> **Los cuerpos de entrega y material están desactualizados** (el de ingreso ya está corregido). Desde agosto de 2026:
+> - **Entrega:** `{ "convenioId", "bodegaId", "personaEntregaId", "fechaRecepcion"?, "lineas": [{ "tipoMaterialId", "pesoKg" }] }`.
+> - **Material:** ya no existe `subcategoriaCodigo`.
+
 **Tema:** testing
 
 > Bodies JSON válidos para probar manualmente en Bruno contra el backend real,
@@ -53,9 +58,9 @@ Regla `fechaFin >= fechaInicio` solo existe en el frontend, no en `CuerpoConveni
 
 ```jsonc
 // POST /api/ingresos
-{ "cliente": "Ana Torres", "cedula": "1020345678", "bodegaDestino": "Bodega Central",
+{ "cliente": "Ana Torres", "cedula": "1020345678", "bodegaDestinoId": "<uuid>",
   "encargado": "Carlos Méndez", "placaVehiculo": null, "pesoNetoTotal": 10.00, "total": 50.00,
-  "materiales": [{ "materialId": "<uuid>", "categoria": "PET", "pesoBruto": 10.00,
+  "materiales": [{ "materialId": "<uuid>", "pesoBruto": 10.00,
     "tara": 0, "precioKilo": 5.00, "observaciones": null }] }
 ```
 
