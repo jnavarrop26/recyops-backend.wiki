@@ -23,6 +23,20 @@ Para entender el proyecto sin leer código:
 
 El frontend tiene su propia wiki: **[jnavarrop26/recyops/wiki](https://github.com/jnavarrop26/recyops/wiki)**.
 
+## Documentación del proyecto
+
+Trabajo académico y de negocio detrás de RecyOps, con sus versiones en PDF y Excel en `archivos/`:
+
+| Si necesitas... | Ve a |
+|---|---|
+| Leer el documento completo del proyecto | **[Documento principal](Documento-Principal.md)** |
+| Consultar la especificación de requerimientos | **[Anexo I](Anexo-I-Requerimientos.md)** |
+| Consultar el diseño del sistema y sus diagramas | **[Anexo II](Anexo-II-Diseno-del-Sistema.md)** y **[Diagramas de software](Anexo-Diagramas-Software.md)** |
+| Ver localización, tamaño, ingeniería e inversiones | **[Estudio técnico](Estudio-Tecnico.md)** |
+| Ver la operación con una sola persona | **[Diagramas con 1 persona](Estudio-Diagramas-1-Persona.md)** |
+| Revisar requerimientos, presupuestos y estados proyectados | **[Estudio financiero](Estudio-Financiero.md)** |
+| Ver el artículo, la sustentación y las pantallas | **[Artículo](Divulgacion-Articulo.md)**, **[Presentación](Divulgacion-Presentacion.md)** y **[Capturas](Divulgacion-Capturas.md)** |
+
 ## Información técnica
 
 | Si necesitas... | Ve a |

@@ -8,6 +8,18 @@
 - [Puesta en marcha](Puesta-en-Marcha.md)
 - [Glosario](Glosario.md)
 
+**Documentación del proyecto**
+- [Documento principal](Documento-Principal.md)
+- [Anexo I: Requerimientos](Anexo-I-Requerimientos.md)
+- [Anexo II: Diseño del sistema](Anexo-II-Diseno-del-Sistema.md)
+- [Diagramas de software](Anexo-Diagramas-Software.md)
+- [Estudio técnico](Estudio-Tecnico.md)
+- [Diagramas con 1 persona](Estudio-Diagramas-1-Persona.md)
+- [Estudio financiero](Estudio-Financiero.md)
+- [Artículo](Divulgacion-Articulo.md)
+- [Presentación](Divulgacion-Presentacion.md)
+- [Capturas](Divulgacion-Capturas.md)
+
 **[Arquitectura](Arquitectura.md)**
 
 **Módulos**
